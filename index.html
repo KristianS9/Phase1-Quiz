@@ -9,6 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Phase 1 MCQ Quiz</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 
@@ -74,19 +75,6 @@
     <button class="nag-close" onclick="document.getElementById('updateNag').classList.remove('visible')" title="Dismiss">✕</button>
   </div>
   <p class="sub">Always up to date at <a href="https://KristianS9.github.io/Phase1-Quiz/" target="_blank" style="color:inherit;font-weight:600;">https://KristianS9.github.io/Phase1-Quiz/</a>&thinsp; · &thinsp;Wrong answers show extracts directly from Kristian's Notion notes. Anything you wish this tool included? Feedback to Kristian to get it added. If you find this useful, please let Kristian know.</p>
-  <div class="how-it-works">
-    <strong>How it works</strong>
-    <ul>
-      <li>Choose a block to revise, then pick a mode — all questions in order, a random selection, or every question across all blocks shuffled at once.</li>
-      <li>After each answer, wrong responses show an explanation drawn from the relevant Notion notes so you can read the source material directly.If you disagree with an answer, or think it is out of scope for Phase 1, please report it with the 'Report Question' feature.</li>
-      <li>Your scores are tracked per lecture, so the summary stats screen shows exactly which topics need the most revision. Please note: This currently only includes CTB, SocPop & VLE - Anatomy pending.</li>
-      <li>Random mode remembers which questions you answered correctly and deprioritises them in your next session, so fresh and previously-missed questions come first — a lightweight spaced-repetition effect.</li>
-      <li>All scores are stored locally in your own browser — nothing is shared. Bookmark <a href="https://KristianS9.github.io/Phase1-Quiz/" target="_blank" style="color:inherit;">https://KristianS9.github.io/Phase1-Quiz/</a> to always access the latest version.</li>
-      <li>28/04: Formative questions are now live, some that require images have been stripped out.</li>
-      <li>Should you experience any issues with this tool, please contact me at kristian.sorensen-hollywood@live.warwick.ac.uk</li>
-      <li>Your email address will be stored in a secure Notion database, and you may be contacted for testimonials. Should you not want this, or want your email address removed. please get in touch.</li>
-    </ul>
-  </div>
   <div id="resumeTile" onclick="resumeAttempt()">
     <div class="rt-top">
       <span class="rt-label" id="rtLabel">Resume attempt</span>
@@ -141,6 +129,10 @@
     </button>
     <div class="changelog-body" id="clBody"></div>
   </div>
+  <ul class="site-notes">
+    <li><strong>Contact</strong> Should you experience any issues with this tool, please contact me at <a href="mailto:kristian.sorensen-hollywood@live.warwick.ac.uk">kristian.sorensen-hollywood@live.warwick.ac.uk</a></li>
+    <li><strong>Email storage</strong> Your email address will be stored in a secure Notion database, and you may be contacted for testimonials. Should you not want this, or want your email address removed, please get in touch.</li>
+  </ul>
 
 
 <!-- ── ALL-RANDOM COUNT PICKER ── -->
@@ -316,6 +308,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="script.js"></script>
+<script src="guide.js"></script>
 
 <div id="reportOverlay" class="report-overlay" style="display:none" onclick="if(event.target===this)closeReport()">
   <div class="report-dialog">

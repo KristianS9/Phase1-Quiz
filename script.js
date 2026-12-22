@@ -36,7 +36,7 @@ function submitGate() {
       localStorage.setItem('quiz_email_verified', email);
       const gate = document.getElementById('emailGate');
       gate.classList.add('fade-out');
-      setTimeout(() => { gate.style.display = 'none'; }, 500);
+      setTimeout(() => { gate.style.display = 'none'; offerGuide(); }, 500);
     } else {
       throw new Error('Server error');
     }
@@ -55,9 +55,13 @@ document.getElementById('gateEmail').addEventListener('keydown', e => {
 // ═══════════════════════════════════════════════════════════════
 // VERSION & CHANGELOG
 // ═══════════════════════════════════════════════════════════════
-const QUIZ_VERSION = "v25.12";
+const QUIZ_VERSION = "v25.14";
 
 const CHANGELOG = [
+  { version:"v25.14", date:"22 Dec 2026", summary:"How-to guide for first-time visitors",
+    changes:["New five-step guide covering themes and text size, ways to revise, answering, which questions come back, and saved progress","Offered once, straight after the email step on a first visit — it never opens by itself on return visits","New 'How to use this quiz' tile on the home screen opens the guide at any time","'How it works' box removed, as the guide now covers it; contact and email storage details moved to the bottom of the home screen"] },
+  { version:"v25.13", date:"22 Dec 2026", summary:"Keyboard shortcuts, plus fixes to All Questions, themes and saved preferences",
+    changes:["Fix Finish and Exit not working in All Questions quizzes once a short-answer question had been rated","Short-answer questions rated 'Got it' in All Questions now go to the back of the queue, like multiple-choice questions","Press 1–5 to answer a multiple-choice question and Space to move on once it is answered — both are ignored while typing","Fix the theme buttons on the home screen","Theme choice is now remembered after a reload; if you have not chosen one, the site follows your device's light or dark setting"] },
   { version:"v25.12", date:"31 Aug 2026", summary:"Anonymous exam score submission — measure app efficacy against real Phase 1 results",
     changes:["New 'Submit your exam score' button on the home screen","Fully anonymous — no email, name, IP, or device info collected; only numeric app-usage stats and your self-reported exam %","Auto-computed app stats sent alongside your score: overall accuracy, first-pass (non-random) accuracy, questions answered, practice sessions, SAQ questions attempted","One submission per browser — button shows a confirmation state once submitted","Submissions go to a separate, anonymous-only Notion database used solely for correlating app usage with exam performance"] },
   { version:"v25.11", date:"22 Jul 2026", summary:"Question report triage pipeline rebuilt — deterministic, zero-cost, code-gated auto-fixes",
@@ -2119,7 +2123,7 @@ const THEME_KEY = 'p1quiz_theme';
 function getSystemTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'vellum';
 }
-function applyTheme(theme) {
+function applyTheme(theme, remember = true) {
   document.body.classList.toggle('vellum-mode', theme === 'vellum');
   document.body.classList.toggle('lab-mode',    theme === 'lab');
   document.querySelectorAll('.mode-toggle button').forEach(b => {
@@ -2135,18 +2139,18 @@ function applyTheme(theme) {
     SS.accent = '#7fe3d0';
     if (window.shaderSwitch) window.shaderSwitch(FRAG_S);
   }
-  try { localStorage.setItem(THEME_KEY, theme); } catch(_) {}
+  if (remember) save(THEME_KEY, theme);
 }
 function initTheme() {
   const saved = load(THEME_KEY, null);
   const theme = saved || getSystemTheme();
   // applyTheme() calls window.shaderSwitch(), which is set by the WebGL IIFE below.
   // initTheme() runs after the IIFE (bottom of file), so shaderSwitch is available.
-  applyTheme(theme);
+  applyTheme(theme, false);
   // Follow system changes only while no manual override is saved
   if (!saved) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-      if (!load(THEME_KEY, null)) applyTheme(e.matches ? 'midnight' : 'vellum');
+      if (!load(THEME_KEY, null)) applyTheme(e.matches ? 'midnight' : 'vellum', false);
     });
   }
 }
@@ -2451,8 +2455,14 @@ const RECENT_MAX = 300;
 
 function loadRecentQ() { return load(RECENT_KEY, []); }
 
+// SAQ items have no qIdx, so they are identified by their SAQ id instead
+function recentKey(item) {
+  const id = item.type === 'saq' ? 'saq' + SAQ_QUESTIONS[item.saqIdx].id : item.qIdx;
+  return item.blockName + '|' + item.lecture + '|' + id;
+}
+
 function addRecentQ(items) {
-  const keys = items.map(item => item.blockName + '|' + item.lecture + '|' + item.qIdx);
+  const keys = items.map(recentKey);
   let recent = loadRecentQ().concat(keys);
   if (recent.length > RECENT_MAX) recent = recent.slice(recent.length - RECENT_MAX);
   save(RECENT_KEY, recent);
@@ -2462,7 +2472,7 @@ function sortPoolByRecency(pool) {
   const recentSet = new Set(loadRecentQ());
   const fresh = [], seen = [];
   pool.forEach(item => {
-    (recentSet.has(item.blockName + '|' + item.lecture + '|' + item.qIdx) ? seen : fresh).push(item);
+    (recentSet.has(recentKey(item)) ? seen : fresh).push(item);
   });
   fisherYates(fresh);
   fisherYates(seen);
@@ -2942,10 +2952,39 @@ function nav(dir) {
   renderQ();
 }
 
+// ── Keyboard shortcuts: 1–5 = answer, Space = next ──
+// Only for multiple-choice answers and for moving on from an answered question,
+// so nothing typed into a short answer, report or form field is ever intercepted.
+function quizShortcutsBlocked(e) {
+  if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return true;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return true;
+  if (!document.getElementById('quiz').classList.contains('active') || !state.questions.length) return true;
+  return [...document.querySelectorAll('#emailGate, .modal-overlay, .report-overlay, .guide-overlay')].some(el => getComputedStyle(el).display !== 'none');
+}
+document.addEventListener('keydown', e => {
+  if (quizShortcutsBlocked(e)) return;
+  const item = state.questions[state.currentQ];
+  const answered = state.answers[state.currentQ] !== undefined;
+  if (/^[1-5]$/.test(e.key)) {
+    if (answered || item.type === 'saq' || +e.key > item.q[1].length) return;
+    e.preventDefault();
+    selectAnswer(+e.key - 1);
+  } else if (e.key === ' ') {
+    if (!answered || e.target.closest?.('button, a, summary')) return; // a focused control keeps its own Space behaviour
+    e.preventDefault(); // stop the page scrolling
+    nav(1);
+  }
+});
+// After a mouse click or tap, release focus so Space means "next" rather than pressing the same button again
+document.getElementById('quiz').addEventListener('click', e => {
+  if (e.detail > 0) e.target.closest('button')?.blur();
+});
+
 function correctlyAnsweredItems() {
   return state.questions.filter((item, i) => {
     const chosen = state.answers[i];
     if (chosen === undefined) return false;
+    if (item.type === 'saq') return chosen === 'got';
     return chosen === ['A','B','C','D','E'].indexOf(item.q[2]);
   });
 }
@@ -4321,7 +4360,7 @@ function startEqPractice() {
 // fps
 let ff=0,fl=performance.now();(function fpsLoop(){ff++;const n=performance.now();if(n-fl>1000){const el=document.getElementById('railFps');if(el)el.textContent='FPS '+Math.round(ff*1000/(n-fl));ff=0;fl=n;}requestAnimationFrame(fpsLoop);})();
 // theme toggle + init (must run after SS, FRAG_BIFROST, and window.shaderInit are all defined)
-document.querySelector('.mode-toggle')?.addEventListener('click',e=>{const btn=e.target.closest('button[data-mode]');if(btn)applyTheme(btn.dataset.mode);});
+document.querySelectorAll('.mode-toggle').forEach(nav=>nav.addEventListener('click',e=>{const btn=e.target.closest('button[data-mode]');if(btn)applyTheme(btn.dataset.mode);}));
 document.querySelector('.font-toggle')?.addEventListener('click',e=>{const btn=e.target.closest('button[data-font]');if(btn)applyFontSize(btn.dataset.font);});
 initTheme();
 initFontSize();
