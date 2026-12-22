@@ -36,7 +36,7 @@ function submitGate() {
       localStorage.setItem('quiz_email_verified', email);
       const gate = document.getElementById('emailGate');
       gate.classList.add('fade-out');
-      setTimeout(() => { gate.style.display = 'none'; }, 500);
+      setTimeout(() => { gate.style.display = 'none'; offerGuide(); }, 500);
     } else {
       throw new Error('Server error');
     }
@@ -55,9 +55,11 @@ document.getElementById('gateEmail').addEventListener('keydown', e => {
 // ═══════════════════════════════════════════════════════════════
 // VERSION & CHANGELOG
 // ═══════════════════════════════════════════════════════════════
-const QUIZ_VERSION = "v25.13";
+const QUIZ_VERSION = "v25.14";
 
 const CHANGELOG = [
+  { version:"v25.14", date:"22 Dec 2026", summary:"How-to guide for first-time visitors",
+    changes:["New five-step guide covering themes and text size, ways to revise, answering, which questions come back, and saved progress","Offered once, straight after the email step on a first visit — it never opens by itself on return visits","New 'How to use this quiz' tile on the home screen opens the guide at any time","'How it works' box removed, as the guide now covers it; contact and email storage details moved to the bottom of the home screen"] },
   { version:"v25.13", date:"22 Dec 2026", summary:"Keyboard shortcuts, plus fixes to All Questions, themes and saved preferences",
     changes:["Fix Finish and Exit not working in All Questions quizzes once a short-answer question had been rated","Short-answer questions rated 'Got it' in All Questions now go to the back of the queue, like multiple-choice questions","Press 1–5 to answer a multiple-choice question and Space to move on once it is answered — both are ignored while typing","Fix the theme buttons on the home screen","Theme choice is now remembered after a reload; if you have not chosen one, the site follows your device's light or dark setting"] },
   { version:"v25.12", date:"31 Aug 2026", summary:"Anonymous exam score submission — measure app efficacy against real Phase 1 results",
@@ -2957,7 +2959,7 @@ function quizShortcutsBlocked(e) {
   if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return true;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return true;
   if (!document.getElementById('quiz').classList.contains('active') || !state.questions.length) return true;
-  return [...document.querySelectorAll('#emailGate, .modal-overlay, .report-overlay')].some(el => getComputedStyle(el).display !== 'none');
+  return [...document.querySelectorAll('#emailGate, .modal-overlay, .report-overlay, .guide-overlay')].some(el => getComputedStyle(el).display !== 'none');
 }
 document.addEventListener('keydown', e => {
   if (quizShortcutsBlocked(e)) return;

@@ -344,20 +344,12 @@ html, body {
 .rt-pfill { height: 100%; background: var(--ok); border-radius: 2px; transition: width 0.3s;
   box-shadow: 0 0 8px var(--ok); }
 
-/* How it works */
-.how-it-works {
-  background: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  padding: 16px 20px; margin-bottom: 18px;
-}
-.how-it-works strong {
-  font-family: var(--font-mono);
-  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--accent); display: block; margin-bottom: 10px;
-}
-.how-it-works ul { margin: 0; padding-left: 18px; }
-.how-it-works li { font-size: 13px; color: var(--ink-dim); line-height: 1.6; margin-bottom: 4px; }
+/* Contact and email storage notes, below the version history on the home screen */
+.site-notes { list-style: none; margin: 18px 0 0; padding: 0; }
+.site-notes li { font-size: 13px; color: var(--ink-dim); line-height: 1.6; margin-bottom: 8px; overflow-wrap: anywhere; }
+.site-notes strong { color: var(--ink); margin-right: 4px; }
+.site-notes a { color: inherit; }
+#home:not(.active) ~ .site-notes { display: none; }
 
 /* Share box */
 .share-box {
