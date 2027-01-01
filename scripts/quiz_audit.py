@@ -77,6 +77,11 @@ COMMON_TYPOS = {
     "teh": "the", "thier": "their", "transfered": "transferred",
     "treatement": "treatment", "untill": "until", "vaccuum": "vacuum",
     "wich": "which", "whcih": "which",
+    "abcesses": "abscesses", "arrythmias": "arrhythmias", "enviroments": "environments",
+    "haemorrages": "haemorrhages", "mechansims": "mechanisms", "mechanims": "mechanisms",
+    "occurences": "occurrences", "organsims": "organisms", "paitents": "patients",
+    "pateints": "patients", "recieves": "receives", "seperated": "separated",
+    "seperates": "separates", "seperation": "separation", "treatements": "treatments",
 }
 
 # The only characters whose addition or removal is treated as cosmetic.
