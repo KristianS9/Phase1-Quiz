@@ -1,0 +1,80 @@
+name: Quiz corrections
+
+# Sorts every pull request that touches the question bank, and merges the ones
+# that contain nothing but automatic fixes. See scripts/AUDIT_TASK.md.
+#
+# pull_request_target runs this file and the scripts from main, never from the
+# pull request, so a pull request cannot loosen the rules that judge it. The
+# proposed script.js is only ever read as text.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths: [script.js]
+
+permissions: {}
+
+concurrency:
+  group: quiz-audit-${{ github.event.pull_request.number }}
+
+jobs:
+  sort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Sort the changes
+        id: sort
+        run: |
+          git fetch --quiet origin "refs/pull/$PR/head"
+          base=$(git merge-base HEAD "$HEAD_SHA")
+          git show "$base:script.js" > "$RUNNER_TEMP/base.js"
+          git show "$HEAD_SHA:script.js" > "$RUNNER_TEMP/head.js"
+          auto=false
+          if python3 -B scripts/quiz_audit.py gate "$RUNNER_TEMP/base.js" "$RUNNER_TEMP/head.js" > "$RUNNER_TEMP/result.md" \
+             && [ "$(git diff --name-only "$base" "$HEAD_SHA")" = "script.js" ]; then
+            auto=true
+          fi
+          cat "$RUNNER_TEMP/result.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "auto=$auto" >> "$GITHUB_OUTPUT"
+
+      - name: Merge automatic fixes
+        id: merge
+        if: >-
+          steps.sort.outputs.auto == 'true'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && startsWith(github.event.pull_request.title, 'Auto-fix:')
+          && !github.event.pull_request.draft
+        run: |
+          gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"
+          git fetch --quiet origin main
+          git show origin/main:script.js > "$RUNNER_TEMP/merged.js"
+
+      # A merge made by a workflow does not start a GitHub Pages build by itself.
+      - name: Publish and check the live site
+        if: steps.merge.outcome == 'success'
+        run: |
+          gh api -X POST "repos/$REPO/pages/builds"
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/script.js"
+          for _ in $(seq 30); do
+            sleep 20
+            if curl -fsSL "$url?t=$(date +%s)" | cmp -s - "$RUNNER_TEMP/merged.js"; then
+              echo "The corrected questions are live." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::Merged, but the live site has not updated after 10 minutes."
+          exit 1
