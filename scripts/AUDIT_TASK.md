@@ -35,7 +35,7 @@ Instructions for the scheduled Claude task that turns student reports into corre
 
 8. **Open at most two pull requests,** each from a fresh branch off `origin/main` and each changing only `script.js`:
    - `apply --tier auto --write` on `claude/quiz-auto-<date>`, titled `Auto-fix: <what>`. The workflow merges it.
-   - `apply --tier review --write` on `claude/quiz-review-<date>`, titled `Review: <what>`. Put the output of `quiz_audit.py report` in the body, with the reason and source for each change. Kristian merges it. Ask for KristianS9's review.
+   - `apply --tier review --write` on `claude/quiz-review-<date>`, titled `Review: <what>`. Put the output of `quiz_audit.py report` in the body, with the reason and source for each change. Assign it to KristianS9, who merges it.
 
    Do not change `QUIZ_VERSION`. Students would see an update banner until the version gist was changed by hand.
 
